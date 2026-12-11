@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lever Trebuchet</title>
+<link rel="icon" type="image/svg+xml" href="hurl-power-favicon.svg">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>
+    :root { --navy: #1b1f45; --pink: #ea008a; --grey: #8c90a8; --line: #dfe1ea; --soft: #f4f5f9; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: Helvetica, 'Helvetica Neue', Arial, sans-serif; color: var(--navy); background: #fff; display: flex; flex-direction: column; }
+    header { padding: 22px 32px 14px; border-top: 8px solid var(--navy); border-bottom: 4px solid var(--navy); }
+    h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+    h1 span { color: var(--pink); }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 1fr 320px; }
+    nav { border-right: 2px solid var(--line); overflow-y: auto; }
+    nav button { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 16px 18px; border: none; border-bottom: 2px solid var(--line);
+        background: #fff; color: var(--navy); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+    nav button b { font-size: 22px; color: #c5c8d8; min-width: 20px; }
+    nav button:hover { background: var(--soft); }
+    nav button.cur { background: var(--navy); color: #fff; }
+    nav button.cur b { color: var(--pink); }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: -3px; }
+    .stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    #view { flex: 1; min-height: 0; position: relative; touch-action: none; cursor: grab; overflow: hidden; }
+    #view.snap { cursor: crosshair; }
+    #view canvas { display: block; width: 100%; height: 100%; }
+    #ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #ov text { font-family: Helvetica, Arial, sans-serif; font-weight: 700; }
+    .vlabel { position: absolute; left: 22px; top: 18px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pink); pointer-events: none; }
+    .hint { position: absolute; right: 22px; top: 18px; font-size: 14px; color: var(--grey); pointer-events: none; }
+    .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 14px 18px; border-top: 2px solid var(--line); }
+    .tools button, .acts button { font: inherit; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px 12px; border: 2px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; }
+    .tools button.on { background: var(--navy); color: #fff; }
+    .tools .tg.on { background: var(--pink); border-color: var(--pink); }
+    .tools .sep { width: 2px; height: 28px; background: var(--line); margin: 0 4px; }
+    .ex { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .ex input { width: 100px; accent-color: var(--pink); }
+    .ex.off { opacity: .35; }
+    aside { border-left: 2px solid var(--line); overflow-y: auto; padding: 22px 24px 30px; display: flex; flex-direction: column; }
+    aside h2 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pink); }
+    .how { margin: 0 0 18px; padding: 0 0 0 20px; font-size: 15px; line-height: 1.45; }
+    .how li { margin-bottom: 4px; }
+    .how li::marker { color: var(--pink); font-weight: 700; }
+    #status { padding: 12px 14px; background: var(--soft); font-size: 15px; font-weight: 700; margin-bottom: 18px; min-height: 46px; display: flex; align-items: center; }
+    #list { list-style: none; margin: 0; padding: 0; border-top: 4px solid var(--navy); }
+    #list li { display: grid; grid-template-columns: 30px 1fr; align-items: baseline; padding: 10px 0; border-bottom: 1.5px solid var(--line); }
+    #list li > b { color: var(--pink); font-size: 15px; }
+    #list .mm { font-size: 26px; font-weight: 700; line-height: 1.1; }
+    #list .ax { display: block; margin-top: 3px; font-size: 13px; color: var(--grey); }
+    #list .warn { display: block; margin-top: 3px; font-size: 13px; color: var(--pink); }
+    #list .none { display: block; padding: 12px 0; color: var(--grey); font-size: 15px; grid-column: 1 / -1; }
+    .acts { display: flex; gap: 8px; margin-top: 14px; }
+    @media (max-width: 1000px) {
+        body { height: auto; }
+        main { grid-template-columns: 1fr; }
+        nav { display: flex; overflow-x: auto; border-right: none; border-bottom: 2px solid var(--line); }
+        nav button { min-width: 170px; border-bottom: none; border-right: 2px solid var(--line); }
+        #view { height: 60vh; flex: none; }
+        aside { border-left: none; border-top: 2px solid var(--line); }
+    }
+</style>
+</head>
+<body>
+<header><h1>Lever <span>trebuchet</span></h1></header>
+<main>
+    <nav id="parts"></nav>
+    <section class="stage">
+        <div id="view"><svg id="ov"></svg><div class="vlabel" id="vlabel">Isometric</div><div class="hint">Drag to rotate. Scroll to zoom.</div></div>
+        <div class="tools">
+            <button data-v="iso" class="on">Isometric</button><button data-v="front">Front</button><button data-v="top">Top</button><button data-v="right">Right</button>
+            <span class="sep"></span>
+            <label class="ex" id="exWrap"><span>Explode</span><input type="range" id="explode" min="0" max="100" value="0" aria-label="Explode the model"></label>
+            <span class="sep"></span>
+            <button class="tg" id="hid">Hidden edges</button><button class="tg on" id="grid">Grid</button>
+        </div>
+    </section>
+    <aside>
+        <h2>How to measure</h2>
+        <ol class="how"><li>Click a corner, a hole centre or an edge.</li><li>Click a second one.</li><li>Read the distance in millimetres.</li></ol>
+        <div id="status">Click a corner or an edge to start.</div>
+        <h2>Measurements</h2>
+        <ul id="list"></ul>
+        <div class="acts"><button id="undo">Undo</button><button id="clear">Clear all</button></div>
+    </aside>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+/* ---------- geometry (mm). x = firing direction, y = up, z = across ---------- */
+const Lb = 285, Lf = 310, HP = 420, TOP = 595, XP = -250, YP = 205, D99 = 70 * Math.SQRT2, PIVOT = 225;
+const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const inner = s => s > 0 ? [45, 80] : [-80, -45];
+const outer = s => s > 0 ? [80, 115] : [-115, -80];
+function solve(f, a, b) {
+    a *= Math.PI / 180; b *= Math.PI / 180;
+    let fa = f(a);
+    for (let i = 0; i < 60; i++) { const m = (a + b) / 2, fm = f(m); if ((fm < 0) === (fa < 0)) { a = m; fa = fm; } else b = m; }
+    return (a + b) / 2;
+}
+const THETA = solve(t => XP * Math.sin(t) - (YP - HP) * Math.cos(t) - 25.75, 200, 250);
+const ARM_M = new THREE.Matrix4().makeTranslation(0, HP, 0)
+    .multiply(new THREE.Matrix4().makeRotationZ(THETA))
+    .multiply(new THREE.Matrix4().makeTranslation(-PIVOT, 0, 0));
+const I4 = () => new THREE.Matrix4();
+
+const TIMBER = [];
+[1, -1].forEach(s => {
+    TIMBER.push({ key: 'A', name: 'Rail', pts: rect(-Lb, Lf, 35, 105), z: inner(s), ex: [0, 0, s * 110], main: s > 0 });
+    TIMBER.push({ key: 'B', name: 'Upright', pts: rect(-35, 35, 105, TOP), z: inner(s), holes: [[0, HP, 4.75]], ex: [0, 150, s * 110], main: s > 0 });
+    TIMBER.push({ key: 'C', name: 'Brace', pts: [[-35, 380], [Lf, 35], [380 - 70 - D99, 35], [-35, 380 - D99]], z: outer(s), ex: [0, 0, s * 230], main: s > 0 });
+    TIMBER.push({ key: 'F', name: 'Trigger post', pts: rect(XP - 35, XP + 35, 35, 230), z: outer(s), holes: [[XP, YP, 5.25]], ex: [0, 0, s * 230], main: s > 0 });
+});
+TIMBER.push({ key: 'D', name: 'Foot', pts: rect(Lf - 70, Lf, 0, 35), z: [-150, 150], ex: [0, -110, 0], main: true });
+TIMBER.push({ key: 'D', name: 'Foot', pts: rect(-Lb, -Lb + 70, 0, 35), z: [-150, 150], ex: [0, -110, 0] });
+TIMBER.push({ key: 'E', name: 'Stop bar', pts: rect(-70, -35, HP + 105, HP + 175), z: [-80, 80], ex: [-160, 260, 0], main: true });
+TIMBER.push({ key: 'G', name: 'Arm', pts: rect(0, 650, -21, 21), z: [-9.5, 9.5], holes: [[25, 0, 3.25], [145, 0, 5], [175, 0, 5], [225, 0, 5]], M: ARM_M, ex: [0, 320, 0], main: true });
+
+const NAV = [['', 'Whole model'], ['A', 'Rail'], ['B', 'Upright'], ['C', 'Brace'], ['D', 'Foot'], ['E', 'Stop bar'], ['F', 'Trigger post'], ['G', 'Arm']];
+
+/* ---------- materials ---------- */
+const TONE = { '1,1': 0xf1f2f9, '1,-1': 0x8f95c2, '2,1': 0xc9cde9, '2,-1': 0xaeb3da, '0,1': 0x9aa0cf, '0,-1': 0xb8bde0 };
+const TONEC = {}; Object.keys(TONE).forEach(k => TONEC[k] = new THREE.Color(TONE[k]));
+const matV = new LineMaterial({ color: 0x1b1f45, linewidth: 1.8 });
+const matH = new LineMaterial({ color: 0x8c90b6, linewidth: 1.2, dashed: true, dashSize: 6, gapSize: 4, transparent: true, depthWrite: false });
+matH.depthFunc = THREE.GreaterDepth;
+
+function shade(geo, mult = 1, solid = null) {
+    const n = geo.attributes.normal, col = new Float32Array(n.count * 3), c = new THREE.Color();
+    for (let i = 0; i < n.count; i++) {
+        if (solid) c.copy(solid);
+        else {
+            c.setRGB(0, 0, 0);
+            [n.getX(i), n.getY(i), n.getZ(i)].forEach((v, a) => {
+                const t = TONEC[a + ',' + (v >= 0 ? 1 : -1)];
+                c.r += t.r * v * v; c.g += t.g * v * v; c.b += t.b * v * v;
+            });
+            c.multiplyScalar(mult);
+        }
+        col[3 * i] = c.r; col[3 * i + 1] = c.g; col[3 * i + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+}
+function circle(cx, cy, z, r, M, out, seg = 40) {
+    for (let i = 0; i < seg; i++) {
+        const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+        const p = new THREE.Vector3(cx + r * Math.cos(a0), cy + r * Math.sin(a0), z).applyMatrix4(M);
+        const q = new THREE.Vector3(cx + r * Math.cos(a1), cy + r * Math.sin(a1), z).applyMatrix4(M);
+        out.push(p.x, p.y, p.z, q.x, q.y, q.z);
+    }
+}
+function lineGroup(pos) {
+    const lg = new LineSegmentsGeometry().setPositions(pos);
+    const vis = new LineSegments2(lg, matV); vis.renderOrder = 2;
+    const hid = new LineSegments2(lg, matH); hid.renderOrder = 1; hid.computeLineDistances(); hid.visible = showHid;
+    hiddenLines.push(hid);
+    return [vis, hid];
+}
+
+/* a timber part: polygon in XY extruded along Z, with holes, then placed by M */
+function buildTimber(def, M) {
+    const shape = new THREE.Shape(def.pts.map(p => new THREE.Vector2(p[0], p[1])));
+    (def.holes || []).forEach(h => { const p = new THREE.Path(); p.absarc(h[0], h[1], h[2], 0, Math.PI * 2, true); shape.holes.push(p); });
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: def.z[1] - def.z[0], bevelEnabled: false, curveSegments: 40 });
+    geo.translate(0, 0, def.z[0]); geo.applyMatrix4(M);
+    const mesh = shade(geo);
+    const P = { key: def.key, name: def.name, ex: new THREE.Vector3(...def.ex), corners: [], edges: [], mesh };
+    const v3 = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(M);
+    const pos = [];
+    def.z.forEach(z => {
+        def.pts.forEach((p, i) => {
+            const q = def.pts[(i + 1) % def.pts.length], a = v3(p[0], p[1], z), b = v3(q[0], q[1], z);
+            P.edges.push({ a, b, part: P }); pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+            P.corners.push({ p: a, part: P });
+        });
+        (def.holes || []).forEach(h => { P.corners.push({ p: v3(h[0], h[1], z), part: P, hole: true }); circle(h[0], h[1], z, h[2], M, pos); });
+    });
+    def.pts.forEach(p => {
+        const a = v3(p[0], p[1], def.z[0]), b = v3(p[0], p[1], def.z[1]);
+        P.edges.push({ a, b, part: P }); pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    });
+    const g = new THREE.Group(); g.add(mesh, ...lineGroup(pos)); P.group = g;
+    return P;
+}
+
+/* hardware is drawn but not measured */
+function cylZ(x, y, r, z0, z1, M, mult, solid) {
+    const geo = new THREE.CylinderGeometry(r, r, z1 - z0, 40); geo.rotateX(Math.PI / 2); geo.translate(x, y, (z0 + z1) / 2); geo.applyMatrix4(M);
+    const pos = []; circle(x, y, z0, r, M, pos); circle(x, y, z1, r, M, pos);
+    return [shade(geo, mult, solid), pos];
+}
+function buildHardware(items, ex) {
+    const g = new THREE.Group(), pos = [];
+    items.forEach(([m, p]) => { g.add(m); pos.push(...p); });
+    g.add(...lineGroup(pos));
+    return { group: g, ex: new THREE.Vector3(...ex), corners: [], edges: [], mesh: null, meshes: items.map(i => i[0]) };
+}
+function hardware() {
+    const out = [], I = I4();
+    out.push(buildHardware([cylZ(0, HP, 4.75, -100, 100, I, .9)], [0, 150, 0]));
+    out.push(buildHardware([cylZ(0, HP, 10, 10, 45, I, .95)], [0, 150, 60]));
+    out.push(buildHardware([cylZ(0, HP, 10, -45, -10, I, .95)], [0, 150, -60]));
+    out.push(buildHardware([cylZ(XP, YP, 4.75, -130, 170, I, .9)], [0, 0, 320]));
+    // counterweight, hinge bolt, cup and ball travel with the arm
+    const hinge = new THREE.Vector3(25, 0, 0).applyMatrix4(ARM_M), items = [];
+    items.push(cylZ(25, 0, 3, -24, 24, ARM_M, .85));
+    const stem = new THREE.CylinderGeometry(3, 3, 130, 24); stem.translate(hinge.x, hinge.y - 150, 0);
+    items.push([shade(stem, .85), []]);
+    const mass = new THREE.CylinderGeometry(25, 25, 85, 40); mass.translate(hinge.x, hinge.y - 168.5, 0);
+    const mp = []; [hinge.y - 126, hinge.y - 211].forEach(y => circle(hinge.x, 0, 0, 25, new THREE.Matrix4().makeTranslation(0, y, 0).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), mp));
+    items.push([shade(mass, .8), mp]);
+    const cord = [];
+    [14, -14].forEach(z => cord.push(hinge.x, hinge.y, z, hinge.x, hinge.y - 80, 0));
+    cord.push(hinge.x, hinge.y - 80, 0, hinge.x, hinge.y - 85, 0);
+    items.push([new THREE.Group(), cord]);
+    const cupGeo = new THREE.CylinderGeometry(18, 25, 25, 40, 1, true); cupGeo.translate(625, -33.5, 0); cupGeo.applyMatrix4(ARM_M);
+    const cupMesh = shade(cupGeo, .95); cupMesh.material.side = THREE.DoubleSide;
+    const cp = []; [[-21, 18], [-46, 25]].forEach(([y, r]) => circle(625, 0, 0, r, ARM_M.clone().multiply(new THREE.Matrix4().makeTranslation(0, y, 0)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), cp));
+    items.push([cupMesh, cp]);
+    const ball = new THREE.SphereGeometry(20, 32, 20); ball.translate(625, -40, 0); ball.applyMatrix4(ARM_M);
+    items.push([shade(ball, 1, new THREE.Color(0xea008a)), []]);
+    out.push(buildHardware(items, [0, 320, 0]));
+    return out;
+}
+
+/* ---------- viewer ---------- */
+const host = document.getElementById('view'), ov = document.getElementById('ov');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setClearColor(0xffffff);
+host.insertBefore(renderer.domElement, ov);
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -6000, 6000);
+const grid = new THREE.GridHelper(2400, 24, 0xd5d8e6, 0xe6e8f0);
+grid.material.depthWrite = false; grid.renderOrder = -1; scene.add(grid);
+const ISO_P = Math.atan(1 / Math.SQRT2) * 180 / Math.PI;
+const cam = { yaw: 45, pitch: ISO_P, fit: 500, zoom: 1, target: new THREE.Vector3() };
+let root = null, parts = [], meshes = [], hiddenLines = [], showHid = false, anim = null, solo = '', E = 0;
+let meas = [], first = null, hover = null;
+
+function build() {
+    if (root) { scene.remove(root); root.traverse(n => n.geometry && n.geometry.dispose()); }
+    root = new THREE.Group(); scene.add(root);
+    hiddenLines = []; parts = [];
+    if (solo) {
+        const def = TIMBER.find(d => d.key === solo && d.main);
+        parts.push(buildTimber(def, solo === 'G' ? I4() : (def.M || I4())));
+    } else {
+        TIMBER.forEach(d => parts.push(buildTimber(d, d.M || I4())));
+        parts.push(...hardware());
+    }
+    meshes = [];
+    parts.forEach(p => { root.add(p.group); if (p.mesh) meshes.push(p.mesh); if (p.meshes) meshes.push(...p.meshes.filter(m => m.isMesh)); });
+    meas = []; first = null; hover = null;
+    document.getElementById('exWrap').classList.toggle('off', !!solo);
+    document.getElementById('explode').disabled = !!solo;
+    applyExplode(true);
+}
+function applyExplode(refit) {
+    const e = solo ? 0 : E;
+    parts.forEach(p => p.group.position.copy(p.ex).multiplyScalar(e));
+    root.updateMatrixWorld(true);
+    if (refit) {
+        const box = new THREE.Box3().setFromObject(root), sph = box.getBoundingSphere(new THREE.Sphere());
+        cam.fit = sph.radius * 1.04; cam.target.copy(sph.center);
+        grid.position.y = box.min.y - 0.05;
+        resize();
+    }
+}
+const W = (part, v) => v.clone().addScaledVector(part.ex, solo ? 0 : E);
+
+function basis() {
+    const y = cam.yaw * Math.PI / 180, p = cam.pitch * Math.PI / 180;
+    return { d: new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)), u: new THREE.Vector3(-Math.sin(y) * Math.sin(p), Math.cos(p), -Math.cos(y) * Math.sin(p)) };
+}
+function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    ov.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    matV.resolution.set(w, h); matH.resolution.set(w, h);
+    const a = w / h, f = cam.fit;
+    camera.left = -f * a; camera.right = f * a; camera.top = f; camera.bottom = -f;
+    camera.zoom = cam.zoom; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host);
+function placeCamera() {
+    const B = basis();
+    camera.position.copy(cam.target).addScaledVector(B.d, 2500); camera.up.copy(B.u); camera.lookAt(cam.target);
+    camera.updateMatrixWorld();
+}
+const scr = p => { const v = p.clone().project(camera); return [(v.x + 1) / 2 * host.clientWidth, (1 - v.y) / 2 * host.clientHeight]; };
+const ray = new THREE.Raycaster();
+function visible(p) {
+    if (showHid) return true;
+    const s = p.clone().project(camera);
+    ray.setFromCamera(new THREE.Vector2(s.x, s.y), camera);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    if (!hit) return true;
+    const dist = p.clone().sub(ray.ray.origin).dot(ray.ray.direction);
+    return hit.distance > dist - 0.8;
+}
+
+/* snapping: corners and hole centres first, then edges */
+function pick(cx, cy) {
+    const r = host.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    const pts = [];
+    parts.forEach(P => P.corners.forEach(c => {
+        const w = W(P, c.p), s = scr(w), d = Math.hypot(s[0] - x, s[1] - y);
+        if (d < 12) pts.push({ d, c, w });
+    }));
+    pts.sort((a, b) => a.d - b.d);
+    for (const t of pts) if (visible(t.w)) return { kind: 'p', part: t.c.part, p: t.c.p, hole: !!t.c.hole };
+    const eds = [];
+    parts.forEach(P => P.edges.forEach(e => {
+        const A = scr(W(P, e.a)), B = scr(W(P, e.b)), dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy;
+        if (l2 < 16) return;
+        const t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / l2));
+        const d = Math.hypot(A[0] + dx * t - x, A[1] + dy * t - y);
+        if (d < 8) eds.push({ d, e, t });
+    }));
+    eds.sort((a, b) => a.d - b.d);
+    for (const t of eds) {
+        const w = W(t.e.part, t.e.a.clone().lerp(t.e.b, t.t));
+        if (visible(w)) return { kind: 'e', part: t.e.part, a: t.e.a, b: t.e.b };
+    }
+    return null;
+}
+const same = (a, b) => a && b && a.kind === b.kind && a.part === b.part && (a.kind === 'p' ? a.p === b.p : a.a === b.a && a.b === b.b);
+
+/* ---------- measurements ---------- */
+const fmt = n => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+function footOn(q, a, b) {
+    const d = b.clone().sub(a), L = d.length(); d.divideScalar(L);
+    const t = q.clone().sub(a).dot(d);
+    return { f: a.clone().addScaledVector(d, t), t, L, d };
+}
+function closestSegs(p1, q1, p2, q2) {
+    const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
+    const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+    let s = den > 1e-9 ? Math.max(0, Math.min(1, (b * f - c * e) / den)) : 0;
+    let t = (b * s + f) / e;
+    if (t < 0) { t = 0; s = Math.max(0, Math.min(1, -c / a)); } else if (t > 1) { t = 1; s = Math.max(0, Math.min(1, (b - c) / a)); }
+    return [p1.clone().addScaledVector(d1, s), p2.clone().addScaledVector(d2, t)];
+}
+function outsideExt(f, t, L, a, b) { return t < -0.01 ? [[a, f]] : t > L + 0.01 ? [[b, f]] : []; }
+function compute(m) {
+    let A = m.A, B = m.B;
+    if (A.kind === 'e' && B.kind === 'p') [A, B] = [B, A];
+    if (A.kind === 'p' && B.kind === 'p') {
+        const a = W(A.part, A.p), b = W(B.part, B.p);
+        return { len: a.distanceTo(b), ends: [a, b], ext: [] };
+    }
+    if (A.kind === 'p') {
+        const q = W(A.part, A.p), a = W(B.part, B.a), b = W(B.part, B.b), F = footOn(q, a, b);
+        return { len: q.distanceTo(F.f), ends: [q, F.f], ext: outsideExt(F.f, F.t, F.L, a, b) };
+    }
+    const a1 = W(A.part, A.a), b1 = W(A.part, A.b), a2 = W(B.part, B.a), b2 = W(B.part, B.b);
+    const d1 = b1.clone().sub(a1), L1 = d1.length(); d1.divideScalar(L1);
+    const d2 = b2.clone().sub(a2).normalize();
+    if (d1.clone().cross(d2).length() < 1e-3) {
+        const t3 = a2.clone().sub(a1).dot(d1), t4 = b2.clone().sub(a1).dot(d1);
+        const lo = Math.max(0, Math.min(t3, t4)), hi = Math.min(L1, Math.max(t3, t4));
+        const P1 = a1.clone().addScaledVector(d1, lo <= hi ? (lo + hi) / 2 : L1 / 2);
+        const F = footOn(P1, a2, b2), len = P1.distanceTo(F.f);
+        return { len, ends: [P1, F.f], ext: outsideExt(F.f, F.t, F.L, a2, b2), warn: len < 0.05 ? 'These edges sit on the same line.' : '' };
+    }
+    const [p, q] = closestSegs(a1, b1, a2, b2);
+    return { len: p.distanceTo(q), ends: [p, q], ext: [], warn: 'These edges are not parallel. Pick two edges that run the same way.' };
+}
+const TYPE = { pp: 'Corner to corner', pe: 'Corner to edge', ee: 'Edge to edge' };
+function describe(m) {
+    const k = [m.A.kind, m.B.kind].sort().reverse().join('');
+    let t = TYPE[k];
+    if (m.A.hole || m.B.hole) t = t.replace('Corner', 'Hole centre').replace('corner', m.A.hole && m.B.hole ? 'hole centre' : 'corner');
+    const n = x => x.part.key + ' ' + x.part.name;
+    const who = m.A.part === m.B.part ? n(m.A) : n(m.A) + ' to ' + n(m.B);
+    return t + ', ' + who;
+}
+const statusEl = document.getElementById('status');
+let listSig = '';
+function renderList(force) {
+    const vals = meas.map(m => compute(m));
+    const sig = vals.map(v => fmt(v.len)).join('|') + meas.length;
+    if (!force && sig === listSig) return;
+    listSig = sig;
+    const L = document.getElementById('list');
+    if (!meas.length) { L.innerHTML = '<li><span class="none">No measurements yet.</span></li>'; return; }
+    L.innerHTML = meas.map((m, i) => `<li><b>${i + 1}</b><span><span class="mm">${fmt(vals[i].len)} mm</span><span class="ax">${describe(m)}</span>${vals[i].warn ? `<span class="warn">${vals[i].warn}</span>` : ''}</span></li>`).join('');
+}
+function clickAt(cx, cy) {
+    const p = pick(cx, cy);
+    if (!p) { statusEl.textContent = first ? 'Click a second corner or edge.' : 'Click on a corner or an edge of a part.'; return; }
+    if (!first) { first = p; statusEl.textContent = 'Now click a second corner or edge.'; return; }
+    if (same(p, first)) { first = null; statusEl.textContent = 'Click a corner or an edge to start.'; return; }
+    const m = { A: first, B: p }, r = compute(m);
+    first = null;
+    if (r.warn) { statusEl.textContent = r.warn.replace('These edges are', 'Those edges are').replace('These edges sit', 'Those edges sit') + ' Click a corner or an edge to start again.'; return; }
+    meas.push(m);
+    statusEl.textContent = `Measured ${fmt(compute(meas[meas.length - 1]).len)} mm. Click to measure again.`;
+    renderList(true);
+}
+document.getElementById('undo').onclick = () => { if (first) first = null; else meas.pop(); statusEl.textContent = 'Click a corner or an edge to start.'; renderList(true); };
+document.getElementById('clear').onclick = () => { meas = []; first = null; statusEl.textContent = 'Click a corner or an edge to start.'; renderList(true); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && first) { first = null; statusEl.textContent = 'Click a corner or an edge to start.'; } });
+
+/* ---------- overlay ---------- */
+const P2 = a => a[0].toFixed(1) + ' ' + a[1].toFixed(1);
+function snapMark(t, strong) {
+    if (t.kind === 'p') {
+        const S = scr(W(t.part, t.p));
+        let s = strong ? `<circle cx="${S[0].toFixed(1)}" cy="${S[1].toFixed(1)}" r="6" fill="#ea008a"/>` : `<circle cx="${S[0].toFixed(1)}" cy="${S[1].toFixed(1)}" r="9" fill="none" stroke="#ea008a" stroke-width="3"/>`;
+        if (t.hole) s += `<path d="M${(S[0] - 14).toFixed(1)} ${S[1].toFixed(1)}H${(S[0] + 14).toFixed(1)}M${S[0].toFixed(1)} ${(S[1] - 14).toFixed(1)}V${(S[1] + 14).toFixed(1)}" stroke="#ea008a" stroke-width="1.5"/>`;
+        return s;
+    }
+    const A = scr(W(t.part, t.a)), B = scr(W(t.part, t.b));
+    return `<path d="M${P2(A)}L${P2(B)}" stroke="#ea008a" stroke-width="${strong ? 5 : 4}" stroke-linecap="round" opacity="${strong ? 1 : .7}"/>`;
+}
+function drawOverlay() {
+    let s = '';
+    const head = (x, y, ux, uy) => `M${x.toFixed(1)} ${y.toFixed(1)}L${(x - ux * 11 - uy * 4).toFixed(1)} ${(y - uy * 11 + ux * 4).toFixed(1)}L${(x - ux * 11 + uy * 4).toFixed(1)} ${(y - uy * 11 - ux * 4).toFixed(1)}Z`;
+    meas.forEach(m => {
+        const r = compute(m), col = r.warn ? '#8c90b6' : '#ea008a';
+        r.ext.forEach(([p, q]) => { s += `<path d="M${P2(scr(p))}L${P2(scr(q))}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`; });
+        const A = scr(r.ends[0]), B = scr(r.ends[1]), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+        s += `<path d="M${P2(A)}L${P2(B)}" stroke="${col}" stroke-width="2.4"/>`;
+        if (l > 24) { const ux = dx / l, uy = dy / l; s += `<path d="${head(A[0], A[1], -ux, -uy)}${head(B[0], B[1], ux, uy)}" fill="${col}"/>`; }
+        const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+        s += `<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="16" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke">${fmt(r.len)} mm</text>`;
+    });
+    if (first) s += snapMark(first, true);
+    if (hover && !same(hover, first)) s += snapMark(hover, false);
+    ov.innerHTML = s;
+}
+function frame(t) {
+    if (anim) {
+        const k = Math.min(1, (t - anim.t0) / 700), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        cam.yaw = anim.y0 + (anim.y1 - anim.y0) * e; cam.pitch = anim.p0 + (anim.p1 - anim.p0) * e;
+        if (k >= 1) anim = null;
+    }
+    placeCamera();
+    renderer.render(scene, camera);
+    drawOverlay();
+    requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const VIEWS = { iso: [45, ISO_P, 'Isometric'], front: [0, 0, 'Front view'], top: [0, 90, 'Top view'], right: [90, 0, 'Right view'] };
+function setView(v) {
+    const [y, p, label] = VIEWS[v];
+    anim = { t0: performance.now(), y0: y + ((((cam.yaw - y) % 360) + 540) % 360 - 180), y1: y, p0: cam.pitch, p1: p };
+    document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.getElementById('vlabel').textContent = label;
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+let drag = null;
+host.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; host.setPointerCapture(e.pointerId); });
+host.addEventListener('pointermove', e => {
+    if (drag) {
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true;
+        if (drag.moved) {
+            anim = null; hover = null;
+            cam.yaw -= (e.clientX - drag.x) * .4; cam.pitch = Math.max(-89.9, Math.min(90, cam.pitch + (e.clientY - drag.y) * .4));
+            document.querySelectorAll('[data-v]').forEach(b => b.classList.remove('on'));
+            document.getElementById('vlabel').textContent = 'Free view';
+        }
+        drag.x = e.clientX; drag.y = e.clientY;
+        return;
+    }
+    hover = pick(e.clientX, e.clientY);
+    host.classList.toggle('snap', !!hover);
+});
+host.addEventListener('pointerup', e => { if (drag && !drag.moved) clickAt(e.clientX, e.clientY); drag = null; });
+host.addEventListener('pointercancel', () => drag = null);
+host.addEventListener('pointerleave', () => { if (!drag) hover = null; });
+host.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam.zoom = Math.max(0.6, Math.min(12, cam.zoom * Math.exp(-e.deltaY * 0.0015)));
+    resize();
+}, { passive: false });
+document.getElementById('hid').onclick = e => { showHid = !showHid; e.currentTarget.classList.toggle('on', showHid); hiddenLines.forEach(h => h.visible = showHid); };
+document.getElementById('grid').onclick = e => { grid.visible = !grid.visible; e.currentTarget.classList.toggle('on', grid.visible); };
+document.getElementById('explode').addEventListener('input', e => {
+    E = e.target.value / 100; hover = null;
+    applyExplode(true); renderList();
+});
+
+function renderNav() {
+    document.getElementById('parts').innerHTML = NAV.map(([k, n]) => `<button data-k="${k}" class="${k === solo ? 'cur' : ''}"><b>${k || '&#9632;'}</b>${n}</button>`).join('');
+    document.querySelectorAll('#parts button').forEach(b => b.onclick = () => select(b.dataset.k));
+}
+function select(k) { solo = k; cam.zoom = 1; build(); renderNav(); renderList(true); statusEl.textContent = 'Click a corner or an edge to start.'; }
+select('');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
