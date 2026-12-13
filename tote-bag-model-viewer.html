@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calico Tote Bag</title>
+<link rel="icon" type="image/svg+xml" href="woodworking-favicon.svg">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>
+    :root { --navy: #1b1f45; --pink: #ea008a; --grey: #8c90a8; --line: #dfe1ea; --soft: #f4f5f9; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: Helvetica, 'Helvetica Neue', Arial, sans-serif; color: var(--navy); background: #fff; display: flex; flex-direction: column; }
+    header { padding: 22px 32px 14px; border-top: 8px solid var(--navy); border-bottom: 4px solid var(--navy); }
+    h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+    h1 span { color: var(--pink); }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px 1fr 320px; }
+    nav { border-right: 2px solid var(--line); overflow-y: auto; }
+    nav button { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 16px 18px; border: none; border-bottom: 2px solid var(--line);
+        background: #fff; color: var(--navy); font: inherit; font-size: 17px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+    nav button b { font-size: 22px; color: #c5c8d8; min-width: 20px; }
+    nav button:hover { background: var(--soft); }
+    nav button.cur { background: var(--navy); color: #fff; }
+    nav button.cur b { color: var(--pink); }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: -3px; }
+    .stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    #view { flex: 1; min-height: 0; position: relative; touch-action: none; cursor: grab; overflow: hidden; }
+    #view.snap { cursor: crosshair; }
+    #view canvas { display: block; width: 100%; height: 100%; }
+    #ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #ov text { font-family: Helvetica, Arial, sans-serif; font-weight: 700; }
+    .vlabel { position: absolute; left: 22px; top: 18px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pink); pointer-events: none; }
+    .hint { position: absolute; right: 22px; top: 18px; font-size: 14px; color: var(--grey); pointer-events: none; }
+    .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 14px 18px; border-top: 2px solid var(--line); }
+    .tools button, .acts button, .stepnav button { font: inherit; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px 12px; border: 2px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; }
+    .tools button:disabled, .stepnav button:disabled { opacity: .35; cursor: default; }
+    .tools #play { background: var(--pink); border-color: var(--pink); color: #fff; min-width: 74px; }
+    .tools .tg.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .tools .sep { width: 2px; height: 28px; background: var(--line); margin: 0 4px; }
+    .ex { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .ex input { width: 140px; accent-color: var(--pink); }
+    aside { border-left: 2px solid var(--line); overflow-y: auto; padding: 22px 24px 30px; display: flex; flex-direction: column; }
+    aside h2 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pink); }
+    .sttl { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; margin-bottom: 12px; }
+    .how { margin: 0 0 16px; padding: 0 0 0 20px; font-size: 15px; line-height: 1.45; }
+    .how li { margin-bottom: 6px; }
+    .how li::marker { color: var(--pink); font-weight: 700; }
+    .stepnav { display: flex; gap: 8px; margin-bottom: 26px; padding-bottom: 22px; border-bottom: 4px solid var(--navy); }
+    .stepnav button { flex: 1; }
+    .stepnav #next { background: var(--navy); color: #fff; }
+    #status { padding: 12px 14px; background: var(--soft); font-size: 15px; font-weight: 700; margin-bottom: 18px; min-height: 46px; display: flex; align-items: center; }
+    #list { list-style: none; margin: 0; padding: 0; border-top: 4px solid var(--navy); }
+    #list li { display: grid; grid-template-columns: 30px 1fr; align-items: baseline; padding: 10px 0; border-bottom: 1.5px solid var(--line); }
+    #list li > b { color: var(--pink); font-size: 15px; }
+    #list .mm { font-size: 26px; font-weight: 700; line-height: 1.1; }
+    #list .ax { display: block; margin-top: 3px; font-size: 13px; color: var(--grey); }
+    #list .warn { display: block; margin-top: 3px; font-size: 13px; color: var(--pink); }
+    #list .none { display: block; padding: 12px 0; color: var(--grey); font-size: 15px; grid-column: 1 / -1; }
+    .acts { display: flex; gap: 8px; margin-top: 14px; }
+    @media (max-width: 1000px) {
+        body { height: auto; }
+        main { grid-template-columns: 1fr; }
+        nav { display: flex; overflow-x: auto; border-right: none; border-bottom: 2px solid var(--line); }
+        nav button { min-width: 190px; border-bottom: none; border-right: 2px solid var(--line); }
+        #view { height: 60vh; flex: none; }
+        aside { border-left: none; border-top: 2px solid var(--line); }
+    }
+</style>
+</head>
+<body>
+<header><h1>Calico <span>tote bag</span></h1></header>
+<main>
+    <nav id="steps"></nav>
+    <section class="stage">
+        <div id="view"><svg id="ov"></svg><div class="vlabel" id="vlabel">Step 1</div><div class="hint">Drag to rotate. Scroll to zoom.</div></div>
+        <div class="tools">
+            <button id="play">Play</button>
+            <label class="ex"><span id="slabel">Separate</span><input type="range" id="prog" min="0" max="100" value="0" aria-label="Step progress"></label>
+            <span class="sep"></span>
+            <button id="reset">Reset view</button>
+            <span class="sep"></span>
+            <button class="tg on" id="lab">Labels</button><button class="tg on" id="sti">Stitching</button><button class="tg on" id="grid">Grid</button>
+        </div>
+    </section>
+    <aside>
+        <h2 id="stepNo">Step 1</h2>
+        <div class="sttl" id="stepTitle"></div>
+        <ol class="how" id="stepHow"></ol>
+        <div class="stepnav"><button id="prev">Back</button><button id="next">Next</button></div>
+        <h2>Measure</h2>
+        <div id="status">Click a corner or an edge to start.</div>
+        <ul id="list"></ul>
+        <div class="acts"><button id="undo">Undo</button><button id="clear">Clear all</button></div>
+    </aside>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+/* ---------- units are cm. x = across, y = up, z = towards the viewer ---------- */
+const G = 0.18;                          // gap between fabric layers (exaggerated so layers read clearly)
+const D = 0.5;                           // half the thickness of the finished bag
+const LEG = (60 - Math.PI * 7.5) / 2;    // straight part of each handle loop: 60 cm loop, ends 15 cm apart
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const M4 = () => new THREE.Matrix4();
+const Tr = (x, y, z) => M4().makeTranslation(x, y, z);
+const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const ph = (t, a, b) => ss((t - a) / (b - a));
+const PI = Math.PI;
+/* fold about a line along X at height yh, z = zh. Positive angle lifts the +z side */
+const hingeX = (zh, yh, a) => Tr(0, yh, zh).multiply(M4().makeRotationX(-a)).multiply(Tr(0, -yh, -zh));
+/* fold about a line along Z at height yh, x = xh. Positive angle lifts the +x side */
+const hingeZ = (xh, yh, a) => Tr(xh, yh, 0).multiply(M4().makeRotationZ(a)).multiply(Tr(-xh, -yh, 0));
+const basis = (X, Y, Z, p) => M4().makeBasis(V(...X), V(...Y), V(...Z)).setPosition(...p);
+
+/* ---------- materials ---------- */
+const TONE = { '1,1': 0xf1f2f9, '1,-1': 0x8f95c2, '2,1': 0xc9cde9, '2,-1': 0xaeb3da, '0,1': 0x9aa0cf, '0,-1': 0xb8bde0 };
+const TONEC = {}; Object.keys(TONE).forEach(k => TONEC[k] = new THREE.Color(TONE[k]));
+const matV = new LineMaterial({ color: 0x1b1f45, linewidth: 1.8 });
+const matCr = new LineMaterial({ color: 0x1b1f45, linewidth: 1.2, dashed: true, dashSize: 1.2, gapSize: 0.8, transparent: true, opacity: .55 });
+const matSt = new LineMaterial({ color: 0xea008a, linewidth: 1.6, dashed: true, dashSize: 0.7, gapSize: 0.45 });
+const matBox = new LineMaterial({ color: 0xea008a, linewidth: 1.4 });
+const LMATS = [matV, matCr, matSt, matBox];
+function hatch() {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d'); x.fillStyle = '#f3f3f5'; x.fillRect(0, 0, 32, 32);
+    x.strokeStyle = '#b9bbc8'; x.lineWidth = 2.4;
+    for (let i = -32; i <= 48; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 32, 32); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 2.5, 1 / 2.5);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+}
+const HATCH = hatch();
+
+/* ---------- parts ---------- */
+let parts = [], meshes = [], ANG = {};
+function part(name, M0) {
+    const P = { name, group: new THREE.Group(), M0: M0 || M4(), pose: M4(), meshes: [], corners: [], edges: [], creases: [], st: [] };
+    P.group.matrixAutoUpdate = false;
+    parts.push(P); root.add(P.group);
+    return P;
+}
+function sheet(P, shape, offcut) {
+    const geo = new THREE.ShapeGeometry(shape); geo.rotateX(PI / 2);      // shape (x, y) becomes (x, 0, z = y)
+    const n = V(0, 0, 0).fromBufferAttribute(geo.attributes.normal, 0);
+    [[THREE.FrontSide, n], [THREE.BackSide, n.clone().negate()]].forEach(([side, nn]) => {
+        const m = new THREE.MeshBasicMaterial({ side, map: offcut ? HATCH : null, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+        const mesh = new THREE.Mesh(geo, m); mesh.userData = { n: nn, off: !!offcut };
+        P.group.add(mesh); P.meshes.push(mesh); meshes.push(mesh);
+    });
+}
+function lines(P, segs, mat) {
+    const pos = []; segs.forEach(s => pos.push(s[0], 0, s[1], s[2], 0, s[3]));
+    const l = new LineSegments2(new LineSegmentsGeometry().setPositions(pos), mat);
+    l.computeLineDistances(); l.renderOrder = 2; P.group.add(l);
+    return l;
+}
+const seg = (a, b) => [a[0], a[1], b[0], b[1]];
+function addStitches(P, st, snap = true) {
+    Object.entries(st || {}).forEach(([tag, segs]) => {
+        const l = lines(P, segs, tag === 'box' ? matBox : matSt); P.st.push({ tag, line: l });
+        if (snap) segs.forEach(s => P.edges.push({ a: V(s[0], 0, s[1]), b: V(s[2], 0, s[3]), part: P, on: () => l.visible }));
+    });
+}
+/* a flat rectangle of fabric in local XZ. cr: which sides are fold lines. gd: chalk guide lines. st: stitching by tag */
+function panel(name, x0, x1, z0, z1, o = {}) {
+    const P = part(name, o.M0);
+    sheet(P, new THREE.Shape([new THREE.Vector2(x0, z0), new THREE.Vector2(x1, z0), new THREE.Vector2(x1, z1), new THREE.Vector2(x0, z1)]), o.offcut);
+    const c = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+    c.forEach(p => P.corners.push({ p: V(p[0], 0, p[1]), part: P }));
+    const sides = { z0: [c[0], c[1]], x1: [c[1], c[2]], z1: [c[2], c[3]], x0: [c[3], c[0]] }, cut = [];
+    Object.entries(sides).forEach(([k, [a, b]]) => {
+        const id = o.cr && o.cr[k], e = { a: V(a[0], 0, a[1]), b: V(b[0], 0, b[1]), part: P };
+        P.edges.push(e);
+        if (id) { const line = lines(P, [seg(a, b)], matCr); P.creases.push({ id, line }); e.on = () => line.visible; }
+        else cut.push(seg(a, b));
+    });
+    lines(P, cut, matV);
+    if (o.gd) { lines(P, o.gd, matCr); o.gd.forEach(s => P.edges.push({ a: V(s[0], 0, s[1]), b: V(s[2], 0, s[3]), part: P })); }
+    addStitches(P, o.st);
+    return P;
+}
+/* a finished handle (3 cm wide) laid flat in local XZ. Top edge of the bag sits at x = 0, the loop runs to -x, the ends run 4 cm to +x */
+function handlePath(x0) {
+    const c = [];
+    if (x0 > 0) c.push([x0, -7.5]);
+    c.push([0, -7.5], [-LEG, -7.5]);
+    const n = 36;
+    for (let i = 1; i < n; i++) { const f = -PI / 2 + PI * i / n; c.push([-LEG - 7.5 * Math.cos(f), 7.5 * Math.sin(f)]); }
+    c.push([-LEG, 7.5], [0, 7.5]);
+    if (x0 > 0) c.push([x0, 7.5]);
+    return c;
+}
+function offsetPath(c, d) {
+    return c.map((p, i) => {
+        const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)];
+        let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz); tx /= l; tz /= l;
+        return [p[0] - tz * d, p[1] + tx * d];
+    });
+}
+const poly = c => c.slice(1).map((p, i) => seg(c[i], p));
+function handle(o) {
+    const P = part('Handle', o.M0);
+    const c = handlePath(o.x0), L = offsetPath(c, 1.5), R = offsetPath(c, -1.5);
+    sheet(P, new THREE.Shape([...L, ...R.slice().reverse()].map(p => new THREE.Vector2(p[0], p[1]))));
+    const k = c.length - 1, s = o.x0 > 0 ? 2 : 1;
+    lines(P, [...poly(L), ...poly(R), seg(L[0], R[0]), seg(L[k], R[k])], matV);
+    [L[0], R[0], L[k], R[k]].forEach(p => P.corners.push({ p: V(p[0], 0, p[1]), part: P }));
+    [[L[0], R[0]], [L[k], R[k]], [L[0], L[s]], [R[0], R[s]], [L[k], L[k - s]], [R[k], R[k - s]]]
+        .forEach(([a, b]) => P.edges.push({ a: V(a[0], 0, a[1]), b: V(b[0], 0, b[1]), part: P }));
+    const st = { top: [...poly(offsetPath(c, 1.2)), ...poly(offsetPath(c, -1.2))] };
+    if (o.box) st.box = [...box(0.3, 2.7, -9, -6), ...box(0.3, 2.7, 6, 9)];
+    addStitches(P, { top: st.top }, false);
+    if (st.box) addStitches(P, { box: st.box });
+    return P;
+}
+const box = (x0, x1, z0, z1) => [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0], [x0, z0, x1, z1], [x1, z0, x0, z1]];
+const across = (x, z0 = 0, z1 = 43) => [x, z0, x, z1];
+const along = (z, x0, x1) => [x0, z, x1, z];
+
+/* the body after cutting: 90 cm along x, 43 cm along z, right side facing up. Hems fold down, towards the wrong side */
+function body() {
+    const sa = (x0, x1) => [along(1.5, x0, x1), along(41.5, x0, x1)];
+    const B = {
+        H0: panel('Body', 0, 1, 0, 43, { cr: { x1: 'aL' } }),
+        H1: panel('Body', 1, 4, 0, 43, { cr: { x0: 'aL', x1: 'bL' }, st: { hem: [across(3.5), across(1.4)], side: sa(1, 4) } }),
+        M1: panel('Body', 4, 45, 0, 43, { cr: { x0: 'bL', x1: 'base' }, st: { hem: [across(4.5), across(6.6)], side: sa(4, 45) } }),
+        M2: panel('Body', 45, 86, 0, 43, { cr: { x0: 'base', x1: 'bR' }, st: { hem: [across(85.5), across(83.4)], side: sa(45, 86) } }),
+        H2: panel('Body', 86, 89, 0, 43, { cr: { x0: 'bR', x1: 'aR' }, st: { hem: [across(86.5), across(88.6)], side: sa(86, 89) } }),
+        H3: panel('Body', 89, 90, 0, 43, { cr: { x0: 'aR' } })
+    };
+    /* hems: fold 1 cm (a), then 3 cm (b), at both ends */
+    B.pose = (a, b) => {
+        B.H1.pose = hingeZ(4, -G, PI * b);
+        B.H0.pose = hingeZ(4, -G, PI * b).multiply(hingeZ(1, -G / 2, PI * a));
+        B.H2.pose = hingeZ(86, -G, -PI * b);
+        B.H3.pose = hingeZ(86, -G, -PI * b).multiply(hingeZ(89, -G / 2, -PI * a));
+        B.M1.pose = M4(); B.M2.pose = M4();
+        Object.assign(ANG, { aL: PI * a, bL: PI * b, aR: PI * a, bR: PI * b });
+    };
+    B.left = [B.H0, B.H1, B.M1]; B.right = [B.M2, B.H2, B.H3];
+    return B;
+}
+/* the finished bag, standing: 40 cm across x, 41 cm up y, front at +z */
+function bag() {
+    const st = { hem: [[0, 40.5, 40, 40.5], [0, 38.4, 40, 38.4]], box: [...box(11, 14, 38.3, 40.7), ...box(26, 29, 38.3, 40.7)] };
+    const face = z => basis([1, 0, 0], [0, 0, -1], [0, 1, 0], [0, 0, z]);
+    const side = x => basis([0, 0, 1], [1, 0, 0], [0, 1, 0], [x, 0, 0]);
+    const F = panel('Front', 0, 40, 0, 41, { M0: face(D), st });
+    panel('Back', 0, 40, 0, 41, { M0: face(-D), st });
+    panel('Base', 0, 40, -D, D);
+    panel('Side', -D, D, 0, 41, { M0: side(0) });
+    panel('Side', -D, D, 0, 41, { M0: side(40) });
+    return F;
+}
+/* handle frame on the standing bag: top edge at y = 41, handle centred, just inside the front (s = 1) or back (s = -1) */
+const hFrame = s => basis([0, -1, 0], [0, 0, -1], [1, 0, 0], [20, 41, s * (D - 0.15)]);
+
+/* ---------- steps ---------- */
+const STEPS = [
+    {
+        title: 'Cut the pieces', slider: 'Separate', view: [30, 52],
+        how: ['Mark and cut one body (43 × 90 cm) and two handles (12 × 68 cm).'],
+        build() {
+            const S = {};
+            S.body = panel('Body', 0, 90, 0, 43);
+            S.h1 = panel('Handle', 0, 68, 43, 55);
+            S.h2 = panel('Handle', 0, 68, 55, 67);
+            S.o2 = panel('Offcut', 68, 90, 43, 67, { offcut: true });
+            this.labels = [['Body', S.body, 45, 21.5], ['Handle', S.h1, 34, 49], ['Handle', S.h2, 34, 61], ['Offcut', S.o2, 79, 55]];
+            this.pose = t => {
+                const s = ss(t);
+                S.body.pose = Tr(0, 0, -8 * s); S.h1.pose = Tr(0, 0, 4 * s); S.h2.pose = Tr(0, 0, 8 * s);
+                S.o2.pose = Tr(8 * s, 0, 8 * s);
+            };
+        },
+        stitch: () => false
+    },
+    {
+        title: 'Make the handles', slider: 'Fold', view: [30, 52],
+        how: ['Press each strip in half along its length, then open it out.',
+            'Fold both long edges in to the centre crease and press.',
+            'Fold in half again so the strip is 3 cm wide. Topstitch close to both long edges.'],
+        build() {
+            const H = [0, 18].map((z, k) => ({
+                q0: panel('Handle', 0, 68, z, z + 3, { cr: { z1: 'c1' + k } }),
+                q1: panel('Handle', 0, 68, z + 3, z + 6, { cr: { z0: 'c1' + k, z1: 'c2' + k }, st: { top: [along(z + 3.3, 0, 68), along(z + 5.7, 0, 68)] } }),
+                q2: panel('Handle', 0, 68, z + 6, z + 9, { cr: { z0: 'c2' + k, z1: 'c3' + k }, st: { top: [along(z + 6.3, 0, 68), along(z + 8.7, 0, 68)] } }),
+                q3: panel('Handle', 0, 68, z + 9, z + 12, { cr: { z0: 'c3' + k } }), z
+            }));
+            this.labels = H.map(h => ['Handle', h.q1, 34, h.z + 4.5]);
+            this.pose = t => {
+                const a = ph(t, 0, .45), b = ph(t, .55, 1);
+                H.forEach((h, k) => {
+                    h.q1.pose = M4();
+                    h.q0.pose = hingeX(h.z + 3, G / 2, -PI * a);
+                    h.q2.pose = hingeX(h.z + 6, 1.5 * G, PI * b);
+                    h.q3.pose = hingeX(h.z + 6, 1.5 * G, PI * b).multiply(hingeX(h.z + 9, G / 2, PI * a));
+                    ANG['c1' + k] = ANG['c3' + k] = PI * a; ANG['c2' + k] = PI * b;
+                });
+            };
+        },
+        stitch: (tag, t) => tag === 'top' && t > .999
+    },
+    {
+        title: 'Sew the sides and hem', slider: 'Sew and hem', view: [30, 52],
+        how: ['Fold the body in half on the fold line, right sides together. Pin and sew both sides with a 1.5 cm seam allowance.',
+            'Keep the bag inside out. Fold the top edge over 1 cm, then 3 cm, all the way round the opening, and press.',
+            'Stitch the hem in one pass round the opening: a row 0.5 cm from the top and a row close to the lower fold.'],
+        build() {
+            const B = body();
+            this.labels = [['Side seam', B.M2, 65.5, 1.5], ['Side seam', B.M2, 65.5, 41.5], ['Fold (base)', B.M1, 45, 21.5]];
+            this.pose = t => {
+                const f = ph(t, 0, .3);
+                B.pose(ph(t, .42, .66), ph(t, .72, .96));
+                const Fo = hingeZ(45, G / 2, PI * f);
+                B.right.forEach(P => P.pose = Fo.clone().multiply(P.pose));
+                ANG.base = PI * f;
+            };
+        },
+        stitch: (tag, t) => (tag === 'side' && t > .34) || (tag === 'hem' && t > .999)
+    },
+    {
+        title: 'Turn out', slider: 'Stand up', view: [45, Math.atan(1 / Math.SQRT2) * 180 / PI],
+        how: ['Turn the bag right side out and push out the corners.'],
+        build() {
+            const F = bag();
+            this.labels = [['Front', F, 20, 20]];
+            this.pose = t => {
+                const e = ss(t), P = Tr(0, D * (1 - e), 0).multiply(M4().makeRotationX(-PI / 2 * (1 - e)));
+                parts.forEach(p => p.pose = P);
+            };
+        },
+        stitch: tag => tag === 'hem'
+    },
+    {
+        title: 'Attach the handles', slider: 'Place', view: [45, Math.atan(1 / Math.SQRT2) * 180 / PI],
+        how: ['Tuck each handle end 4 cm down inside the hem, 11 cm in from each side seam.',
+            'Check the handles are not twisted, then pin.',
+            'Sew a box X stitch through all layers at every handle end. Finished bag: 40 × 41 cm with 60 cm handles.'],
+        build() {
+            const F = bag(), H = [1, -1].map(s => ({ s,
+                loop: handle({ x0: 0 }),
+                tabs: [panel('Handle', 0, 4, -9, -6), panel('Handle', 0, 4, 6, 9)] }));
+            this.labels = [['Front', F, 20, 20], ['Handle', H[0].loop, -14, 0]];
+            this.pose = t => {
+                const drop = Tr(0, 16 * (1 - ph(t, 0, .6)), 0), tilt = 12 * PI / 180 * ph(t, .66, .92);
+                H.forEach(h => {
+                    h.loop.pose = drop.clone().multiply(hFrame(h.s)).multiply(M4().makeRotationZ(h.s * tilt));
+                    h.tabs.forEach(p => p.pose = drop.clone().multiply(hFrame(h.s)));
+                });
+            };
+        },
+        stitch: (tag, t) => tag === 'hem' || tag === 'top' || (tag === 'box' && t > .999)
+    }
+];
+
+/* ---------- viewer ---------- */
+const host = document.getElementById('view'), ov = document.getElementById('ov');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(3, devicePixelRatio));
+renderer.setClearColor(0xffffff);
+host.insertBefore(renderer.domElement, ov);
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -2000, 2000);
+const grid = new THREE.GridHelper(300, 30, 0xd5d8e6, 0xe6e8f0);
+grid.material.depthWrite = false; grid.renderOrder = -1; scene.add(grid);
+const cam = { yaw: 30, pitch: 52, fit: 60, zoom: 1, target: V(0, 0, 0) };
+let root = new THREE.Group(); scene.add(root);
+let STEP = STEPS[0], idx = 0, T = 0, anim = null, play = null, showLab = true, showSt = true;
+let meas = [], first = null, hover = null;
+
+function apply() {
+    STEP.pose(T);
+    parts.forEach(P => { P.group.matrix.copy(P.pose).multiply(P.M0); });
+    root.updateMatrixWorld(true);
+    parts.forEach(P => {
+        P.creases.forEach(c => {
+            const folded = Math.abs(ANG[c.id] || 0) > 0.12;
+            c.line.material = folded ? matV : matCr;
+            c.line.visible = folded || !/^[ab][LR]$/.test(c.id);    // hem folds only show once folded
+        });
+        P.st.forEach(s => s.line.visible = showSt && STEP.stitch(s.tag, T));
+    });
+    const n = V(0, 0, 0), c = new THREE.Color();
+    meshes.forEach(m => {
+        if (m.userData.off) { m.material.color.set(0xffffff); return; }
+        n.copy(m.userData.n).transformDirection(m.matrixWorld);
+        c.setRGB(0, 0, 0);
+        [n.x, n.y, n.z].forEach((v, a) => { const t = TONEC[a + ',' + (v >= 0 ? 1 : -1)]; c.r += t.r * v * v; c.g += t.g * v * v; c.b += t.b * v * v; });
+        m.material.color.copy(c);
+    });
+}
+function build() {
+    scene.remove(root); root.traverse(n => { if (n.geometry) n.geometry.dispose(); if (n.isMesh) n.material.dispose(); });
+    root = new THREE.Group(); scene.add(root);
+    parts = []; meshes = []; ANG = {};
+    STEP.build();
+    const box = new THREE.Box3();
+    [0, .25, .5, .75, 1].forEach(t => { T = t; apply(); box.union(new THREE.Box3().setFromObject(root)); });
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    cam.fit = sph.radius * 1.04; cam.target.copy(sph.center);
+    grid.position.set(sph.center.x, box.min.y - 0.6, sph.center.z);
+    T = STEP.start || 0; apply();
+    meas = []; first = null; hover = null;
+    resize();
+}
+const W = (part, v) => v.clone().applyMatrix4(part.group.matrixWorld);
+
+function basisCam() {
+    const y = cam.yaw * PI / 180, p = cam.pitch * PI / 180;
+    return { d: V(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)), u: V(-Math.sin(y) * Math.sin(p), Math.cos(p), -Math.cos(y) * Math.sin(p)) };
+}
+function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    ov.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    LMATS.forEach(m => m.resolution.set(w, h));
+    const a = w / h, f = cam.fit;
+    camera.left = -f * a; camera.right = f * a; camera.top = f; camera.bottom = -f;
+    camera.zoom = cam.zoom; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host);
+function placeCamera() {
+    const B = basisCam();
+    camera.position.copy(cam.target).addScaledVector(B.d, 600); camera.up.copy(B.u); camera.lookAt(cam.target);
+    camera.updateMatrixWorld();
+}
+const scr = p => { const v = p.clone().project(camera); return [(v.x + 1) / 2 * host.clientWidth, (1 - v.y) / 2 * host.clientHeight]; };
+const ray = new THREE.Raycaster();
+function visible(p) {
+    const s = p.clone().project(camera);
+    ray.setFromCamera(new THREE.Vector2(s.x, s.y), camera);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    if (!hit) return true;
+    const dist = p.clone().sub(ray.ray.origin).dot(ray.ray.direction);
+    return hit.distance > dist - 0.15;
+}
+
+/* snapping: corners first, then edges, chalk lines and stitching */
+function pick(cx, cy) {
+    const r = host.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    const pts = [];
+    parts.forEach(P => P.corners.forEach(c => {
+        const w = W(P, c.p), s = scr(w), d = Math.hypot(s[0] - x, s[1] - y);
+        if (d < 12) pts.push({ d, c, w });
+    }));
+    pts.sort((a, b) => a.d - b.d);
+    for (const t of pts) if (visible(t.w)) return { kind: 'p', part: t.c.part, p: t.c.p };
+    const eds = [];
+    parts.forEach(P => P.edges.forEach(e => {
+        if (e.on && !e.on()) return;
+        const A = scr(W(P, e.a)), B = scr(W(P, e.b)), dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy;
+        if (l2 < 16) return;
+        const t = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy) / l2));
+        const d = Math.hypot(A[0] + dx * t - x, A[1] + dy * t - y);
+        if (d < 8) eds.push({ d, e, t });
+    }));
+    eds.sort((a, b) => a.d - b.d);
+    for (const t of eds) {
+        const w = W(t.e.part, t.e.a.clone().lerp(t.e.b, t.t));
+        if (visible(w)) return { kind: 'e', part: t.e.part, a: t.e.a, b: t.e.b };
+    }
+    return null;
+}
+const same = (a, b) => a && b && a.kind === b.kind && a.part === b.part && (a.kind === 'p' ? a.p === b.p : a.a === b.a && a.b === b.b);
+
+/* ---------- measurements ---------- */
+const fmt = n => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+function footOn(q, a, b) {
+    const d = b.clone().sub(a), L = d.length(); d.divideScalar(L);
+    const t = q.clone().sub(a).dot(d);
+    return { f: a.clone().addScaledVector(d, t), t, L, d };
+}
+function closestSegs(p1, q1, p2, q2) {
+    const d1 = q1.clone().sub(p1), d2 = q2.clone().sub(p2), r = p1.clone().sub(p2);
+    const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * e - b * b;
+    let s = den > 1e-9 ? Math.max(0, Math.min(1, (b * f - c * e) / den)) : 0;
+    let t = (b * s + f) / e;
+    if (t < 0) { t = 0; s = Math.max(0, Math.min(1, -c / a)); } else if (t > 1) { t = 1; s = Math.max(0, Math.min(1, (b - c) / a)); }
+    return [p1.clone().addScaledVector(d1, s), p2.clone().addScaledVector(d2, t)];
+}
+function outsideExt(f, t, L, a, b) { return t < -0.01 ? [[a, f]] : t > L + 0.01 ? [[b, f]] : []; }
+function compute(m) {
+    let A = m.A, B = m.B;
+    if (A.kind === 'e' && B.kind === 'p') [A, B] = [B, A];
+    if (A.kind === 'p' && B.kind === 'p') {
+        const a = W(A.part, A.p), b = W(B.part, B.p);
+        return { len: a.distanceTo(b), ends: [a, b], ext: [] };
+    }
+    if (A.kind === 'p') {
+        const q = W(A.part, A.p), a = W(B.part, B.a), b = W(B.part, B.b), F = footOn(q, a, b);
+        return { len: q.distanceTo(F.f), ends: [q, F.f], ext: outsideExt(F.f, F.t, F.L, a, b) };
+    }
+    const a1 = W(A.part, A.a), b1 = W(A.part, A.b), a2 = W(B.part, B.a), b2 = W(B.part, B.b);
+    const d1 = b1.clone().sub(a1), L1 = d1.length(); d1.divideScalar(L1);
+    const d2 = b2.clone().sub(a2).normalize();
+    if (d1.clone().cross(d2).length() < 1e-3) {
+        const t3 = a2.clone().sub(a1).dot(d1), t4 = b2.clone().sub(a1).dot(d1);
+        const lo = Math.max(0, Math.min(t3, t4)), hi = Math.min(L1, Math.max(t3, t4));
+        const P1 = a1.clone().addScaledVector(d1, lo <= hi ? (lo + hi) / 2 : L1 / 2);
+        const F = footOn(P1, a2, b2), len = P1.distanceTo(F.f);
+        return { len, ends: [P1, F.f], ext: outsideExt(F.f, F.t, F.L, a2, b2), warn: len < 0.05 ? 'These edges sit on the same line.' : '' };
+    }
+    const [p, q] = closestSegs(a1, b1, a2, b2);
+    return { len: p.distanceTo(q), ends: [p, q], ext: [], warn: 'These edges are not parallel. Pick two edges that run the same way.' };
+}
+const TYPE = { pp: 'Corner to corner', pe: 'Corner to edge', ee: 'Edge to edge' };
+function describe(m) {
+    const k = [m.A.kind, m.B.kind].sort().reverse().join('');
+    const who = m.A.part.name === m.B.part.name ? m.A.part.name : m.A.part.name + ' to ' + m.B.part.name;
+    return TYPE[k] + ', ' + who;
+}
+const statusEl = document.getElementById('status');
+let listSig = '';
+function renderList(force) {
+    const vals = meas.map(m => compute(m));
+    const sig = vals.map(v => fmt(v.len)).join('|') + meas.length;
+    if (!force && sig === listSig) return;
+    listSig = sig;
+    const L = document.getElementById('list');
+    if (!meas.length) { L.innerHTML = '<li><span class="none">No measurements yet.</span></li>'; return; }
+    L.innerHTML = meas.map((m, i) => `<li><b>${i + 1}</b><span><span class="mm">${fmt(vals[i].len)} cm</span><span class="ax">${describe(m)}</span>${vals[i].warn ? `<span class="warn">${vals[i].warn}</span>` : ''}</span></li>`).join('');
+}
+function clickAt(cx, cy) {
+    const p = pick(cx, cy);
+    if (!p) { statusEl.textContent = first ? 'Click a second corner or edge.' : 'Click on a corner or an edge of a piece.'; return; }
+    if (!first) { first = p; statusEl.textContent = 'Now click a second corner or edge.'; return; }
+    if (same(p, first)) { first = null; statusEl.textContent = 'Click a corner or an edge to start.'; return; }
+    const m = { A: first, B: p }, r = compute(m);
+    first = null;
+    if (r.warn) { statusEl.textContent = r.warn.replace('These edges are', 'Those edges are').replace('These edges sit', 'Those edges sit') + ' Click a corner or an edge to start again.'; return; }
+    meas.push(m);
+    statusEl.textContent = `Measured ${fmt(r.len)} cm. Click to measure again.`;
+    renderList(true);
+}
+document.getElementById('undo').onclick = () => { if (first) first = null; else meas.pop(); statusEl.textContent = 'Click a corner or an edge to start.'; renderList(true); };
+document.getElementById('clear').onclick = () => { meas = []; first = null; statusEl.textContent = 'Click a corner or an edge to start.'; renderList(true); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && first) { first = null; statusEl.textContent = 'Click a corner or an edge to start.'; } });
+
+/* ---------- overlay ---------- */
+const P2 = a => a[0].toFixed(1) + ' ' + a[1].toFixed(1);
+function snapMark(t, strong) {
+    if (t.kind === 'p') {
+        const S = scr(W(t.part, t.p));
+        return strong ? `<circle cx="${S[0].toFixed(1)}" cy="${S[1].toFixed(1)}" r="6" fill="#ea008a"/>` : `<circle cx="${S[0].toFixed(1)}" cy="${S[1].toFixed(1)}" r="9" fill="none" stroke="#ea008a" stroke-width="3"/>`;
+    }
+    const A = scr(W(t.part, t.a)), B = scr(W(t.part, t.b));
+    return `<path d="M${P2(A)}L${P2(B)}" stroke="#ea008a" stroke-width="${strong ? 5 : 4}" stroke-linecap="round" opacity="${strong ? 1 : .7}"/>`;
+}
+function drawOverlay() {
+    let s = '';
+    if (showLab) (STEP.labels || []).forEach(([txt, P, x, z]) => {
+        const S = scr(W(P, V(x, 0, z)));
+        s += `<text x="${S[0].toFixed(1)}" y="${S[1].toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="14" fill="#1b1f45" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${txt}</text>`;
+    });
+    const head = (x, y, ux, uy) => `M${x.toFixed(1)} ${y.toFixed(1)}L${(x - ux * 11 - uy * 4).toFixed(1)} ${(y - uy * 11 + ux * 4).toFixed(1)}L${(x - ux * 11 + uy * 4).toFixed(1)} ${(y - uy * 11 - ux * 4).toFixed(1)}Z`;
+    meas.forEach(m => {
+        const r = compute(m), col = r.warn ? '#8c90b6' : '#ea008a';
+        r.ext.forEach(([p, q]) => { s += `<path d="M${P2(scr(p))}L${P2(scr(q))}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`; });
+        const A = scr(r.ends[0]), B = scr(r.ends[1]), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+        s += `<path d="M${P2(A)}L${P2(B)}" stroke="${col}" stroke-width="2.4"/>`;
+        if (l > 24) { const ux = dx / l, uy = dy / l; s += `<path d="${head(A[0], A[1], -ux, -uy)}${head(B[0], B[1], ux, uy)}" fill="${col}"/>`; }
+        const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+        s += `<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="16" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke">${fmt(r.len)} cm</text>`;
+    });
+    if (first) s += snapMark(first, true);
+    if (hover && !same(hover, first)) s += snapMark(hover, false);
+    ov.innerHTML = s;
+}
+const prog = document.getElementById('prog');
+function frame(now) {
+    if (anim) {
+        const k = Math.min(1, (now - anim.t0) / 700), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        cam.yaw = anim.y0 + (anim.y1 - anim.y0) * e; cam.pitch = anim.p0 + (anim.p1 - anim.p0) * e;
+        cam.zoom = anim.z0 + (1 - anim.z0) * e; resize();
+        if (k >= 1) anim = null;
+    }
+    if (play) {
+        T = Math.min(1, play.from + (now - play.t0) / 3200);
+        prog.value = T * 100; apply(); renderList();
+        if (T >= 1) play = null;
+    }
+    placeCamera();
+    renderer.render(scene, camera);
+    drawOverlay();
+    requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+function resetView() {
+    const [y, p] = STEP.view;
+    anim = { t0: performance.now(), y0: y + ((((cam.yaw - y) % 360) + 540) % 360 - 180), y1: y, p0: cam.pitch, p1: p, z0: cam.zoom };
+}
+document.getElementById('reset').onclick = resetView;
+document.getElementById('play').onclick = () => { hover = null; play = { t0: performance.now(), from: T >= 0.999 ? 0 : T }; };
+prog.addEventListener('input', () => { play = null; hover = null; T = prog.value / 100; apply(); renderList(); });
+let drag = null;
+host.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; host.setPointerCapture(e.pointerId); });
+host.addEventListener('pointermove', e => {
+    if (drag) {
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true;
+        if (drag.moved) {
+            anim = null; hover = null;
+            cam.yaw -= (e.clientX - drag.x) * .4; cam.pitch = Math.max(-89.9, Math.min(90, cam.pitch + (e.clientY - drag.y) * .4));
+        }
+        drag.x = e.clientX; drag.y = e.clientY;
+        return;
+    }
+    hover = pick(e.clientX, e.clientY);
+    host.classList.toggle('snap', !!hover);
+});
+host.addEventListener('pointerup', e => { if (drag && !drag.moved) clickAt(e.clientX, e.clientY); drag = null; });
+host.addEventListener('pointercancel', () => drag = null);
+host.addEventListener('pointerleave', () => { if (!drag) hover = null; });
+host.addEventListener('wheel', e => {
+    e.preventDefault(); anim = null;
+    cam.zoom = Math.max(0.6, Math.min(12, cam.zoom * Math.exp(-e.deltaY * 0.0015)));
+    resize();
+}, { passive: false });
+const toggle = (id, fn) => document.getElementById(id).onclick = e => { const on = fn(); e.currentTarget.classList.toggle('on', on); };
+toggle('lab', () => showLab = !showLab);
+toggle('sti', () => { showSt = !showSt; apply(); return showSt; });
+toggle('grid', () => grid.visible = !grid.visible);
+
+function renderNav() {
+    document.getElementById('steps').innerHTML = STEPS.map((s, i) => `<button data-i="${i}" class="${i === idx ? 'cur' : ''}"><b>${i + 1}</b>${s.title}</button>`).join('');
+    document.querySelectorAll('#steps button').forEach(b => b.onclick = () => select(+b.dataset.i));
+}
+function select(i) {
+    idx = i; STEP = STEPS[i]; play = null;
+    build();
+    prog.value = T * 100;
+    document.getElementById('slabel').textContent = STEP.slider;
+    document.getElementById('vlabel').textContent = `Step ${i + 1}`;
+    document.getElementById('stepNo').textContent = `Step ${i + 1} of ${STEPS.length}`;
+    document.getElementById('stepTitle').textContent = STEP.title;
+    document.getElementById('stepHow').innerHTML = STEP.how.map(h => `<li>${h}</li>`).join('');
+    document.getElementById('prev').disabled = i === 0;
+    document.getElementById('next').disabled = i === STEPS.length - 1;
+    [cam.yaw, cam.pitch] = STEP.view; cam.zoom = 1; anim = null; resize();
+    renderNav(); renderList(true); statusEl.textContent = 'Click a corner or an edge to start.';
+}
+document.getElementById('prev').onclick = () => idx > 0 && select(idx - 1);
+document.getElementById('next').onclick = () => idx < STEPS.length - 1 && select(idx + 1);
+select(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
